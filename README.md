@@ -9,11 +9,18 @@ iPhone app ──MJPEG over HTTP :5000──▶ USB (usbmuxd) or Wi‑Fi ──�
 - **iOS app**: captures the camera, compresses each frame as a JPEG and serves them as an MJPEG stream on port 5000. It only encodes while something is connected. JPEG is used because every Linux system can decode it with no extra codecs.
 - **Linux**: `linux/iphone-webcam.py` uses only the Python standard library. It tunnels the port over USB by talking to usbmuxd directly (no `iproxy` needed), decodes the stream with GStreamer, and publishes a PipeWire camera called **iPhone Webcam**.
 
-## 1. Build the IPA (GitHub Actions)
+## 1. Get the files
 
-Push this folder to a GitHub repo. The **Build IPA** workflow runs on every push to `main`, or you can start it by hand under *Actions › Build IPA › Run workflow*. Download `iPhoneWebcam-ipa` from the run's artifacts and unzip it to get `iPhoneWebcam.ipa`. Pushing a tag like `v1.0` also attaches the IPA to a GitHub Release.
+You need two files: the iOS app and one Python script.
 
-The IPA is **unsigned**. Plume Impactor signs it with your Apple ID.
+- **iOS app**: download `iPhoneWebcam.ipa` from the [latest release](https://github.com/JoshM2/iphone-webcam-linux/releases/latest). It's **unsigned**. Plume Impactor signs it with your Apple ID in the next step.
+- **Linux script**: download [`linux/iphone-webcam.py`](https://raw.githubusercontent.com/JoshM2/iphone-webcam-linux/main/linux/iphone-webcam.py). It's a single file that only uses the Python standard library, so it's easy to read before you run it. No need to clone the repo.
+
+```bash
+curl -O https://raw.githubusercontent.com/JoshM2/iphone-webcam-linux/main/linux/iphone-webcam.py
+```
+
+The IPA is built from this repo's source by the [Build IPA workflow](.github/workflows/build.yml). To build it yourself instead, fork the repo and run *Actions › Build IPA › Run workflow*, then download `iPhoneWebcam-ipa` from the run's artifacts (you need to be signed in to GitHub) and unzip it.
 
 ## 2. Install with Plume Impactor
 
@@ -25,12 +32,12 @@ The IPA is **unsigned**. Plume Impactor signs it with your Apple ID.
 ## 3. Use it
 
 1. Open the **Webcam** app on the iPhone and keep it in the foreground. iOS doesn't let apps use the camera in the background. Use **Dim screen** to save battery and reduce heat.
-2. On Linux:
+2. On Linux, from the folder where you saved the script:
 
 ```bash
-python3 linux/iphone-webcam.py                     # USB (plug in, unlock, tap Trust)
-python3 linux/iphone-webcam.py --wifi 192.168.1.23  # Wi‑Fi (the app shows its IP)
-python3 linux/iphone-webcam.py --preview           # just show the stream in a window
+python3 iphone-webcam.py                      # USB (plug in, unlock, tap Trust)
+python3 iphone-webcam.py --wifi 192.168.1.23  # Wi‑Fi (the app shows its IP)
+python3 iphone-webcam.py --preview            # just show the stream in a window
 ```
 
 3. In your app, pick the camera **iPhone Webcam**. The script reconnects on its own if the phone disconnects.
@@ -48,7 +55,7 @@ The camera is a **PipeWire camera**, the modern Linux camera interface. Apps hav
 | **Chrome / Chromium** | Enable `chrome://flags/#enable-webrtc-pipewire-camera` |
 | Discord, Zoom, Skype and other apps that only look at `/dev/video*` | Won't see it. See below |
 
-**For apps that only look at `/dev/video*`**, you need the `v4l2loopback` kernel module, which does require an install. With it loaded, run `python3 linux/iphone-webcam.py --v4l2 /dev/video10` to write to the loopback device with ffmpeg. Fedora's stock `ffmpeg-free` decodes MJPEG fine, so no codec install is needed.
+**For apps that only look at `/dev/video*`**, you need the `v4l2loopback` kernel module, which does require an install. With it loaded, run `python3 iphone-webcam.py --v4l2 /dev/video10` to write to the loopback device with ffmpeg. Fedora's stock `ffmpeg-free` decodes MJPEG fine, so no codec install is needed.
 
 ### Settings in the app
 
@@ -81,3 +88,7 @@ linux/iphone-webcam.py          Linux side: USB tunnel + GStreamer → PipeWire 
 ```
 
 To build on a Mac: `brew install xcodegen && xcodegen generate && open iPhoneWebcam.xcodeproj`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
