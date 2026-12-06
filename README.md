@@ -24,6 +24,8 @@ The IPA is built from this repo's source by the [Build IPA workflow](.github/wor
 
 ## 2. Install with Impactor
 
+The app isn't on the App Store, so you have to sideload it: install it yourself, signed with your own Apple ID. Impactor does that from Linux.
+
 Get [Impactor](https://flathub.org/apps/dev.khcrysalis.PlumeImpactor) (formerly Plume Impactor) from Flathub:
 
 ```bash
