@@ -13,7 +13,7 @@ iPhone app ──MJPEG over HTTP :5000──▶ USB (usbmuxd) or Wi‑Fi ──�
 
 You need two files: the iOS app and one Python script.
 
-- **iOS app**: download `iPhoneWebcam.ipa` from the [latest release](https://github.com/JoshM2/iphone-webcam-linux/releases/latest). It's **unsigned**. Plume Impactor signs it with your Apple ID in the next step.
+- **iOS app**: download `iPhoneWebcam.ipa` from the [latest release](https://github.com/JoshM2/iphone-webcam-linux/releases/latest). It's **unsigned**. Impactor signs it with your Apple ID in the next step.
 - **Linux script**: download [`linux/iphone-webcam.py`](https://raw.githubusercontent.com/JoshM2/iphone-webcam-linux/main/linux/iphone-webcam.py). It's a single file that only uses the Python standard library, so it's easy to read before you run it. No need to clone the repo.
 
 ```bash
@@ -22,18 +22,18 @@ curl -O https://raw.githubusercontent.com/JoshM2/iphone-webcam-linux/main/linux/
 
 The IPA is built from this repo's source by the [Build IPA workflow](.github/workflows/build.yml). To build it yourself instead, fork the repo and run *Actions › Build IPA › Run workflow*, then download `iPhoneWebcam-ipa` from the run's artifacts (you need to be signed in to GitHub) and unzip it.
 
-## 2. Install with Plume Impactor
+## 2. Install with Impactor
 
-Get [Plume Impactor from Flathub](https://flathub.org/apps/dev.khcrysalis.PlumeImpactor):
+Get [Impactor](https://flathub.org/apps/dev.khcrysalis.PlumeImpactor) (formerly Plume Impactor) from Flathub:
 
 ```bash
 flatpak install flathub dev.khcrysalis.PlumeImpactor
 ```
 
-1. Open Plume Impactor, sign in with your Apple ID and plug in the iPhone.
+1. Open Impactor, sign in with your Apple ID and plug in the iPhone.
 2. Drop `iPhoneWebcam.ipa` in and install.
 3. On the phone, turn on **Settings › Privacy & Security › Developer Mode** (iOS 16+ needs this for sideloaded apps), then reboot.
-4. With a free Apple ID, the app expires after 7 days. Reinstall or refresh it with Plume when that happens.
+4. With a free Apple ID, the app expires after 7 days. Reinstall or refresh it with Impactor when that happens.
 
 ## 3. Use it
 
