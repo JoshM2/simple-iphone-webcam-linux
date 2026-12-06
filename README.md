@@ -24,6 +24,12 @@ The IPA is built from this repo's source by the [Build IPA workflow](.github/wor
 
 ## 2. Install with Plume Impactor
 
+Get [Plume Impactor from Flathub](https://flathub.org/apps/dev.khcrysalis.PlumeImpactor):
+
+```bash
+flatpak install flathub dev.khcrysalis.PlumeImpactor
+```
+
 1. Open Plume Impactor, sign in with your Apple ID and plug in the iPhone.
 2. Drop `iPhoneWebcam.ipa` in and install.
 3. On the phone, turn on **Settings › Privacy & Security › Developer Mode** (iOS 16+ needs this for sideloaded apps), then reboot.
