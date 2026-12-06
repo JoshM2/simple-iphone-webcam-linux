@@ -16,6 +16,7 @@ PipeWire cameras (Firefox, Chrome with the flag on, OBS) can select it.
 import argparse
 import plistlib
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -166,8 +167,12 @@ def gst_command(url, preview):
         sink = [
             # PipeWire needs a fixed frame rate to schedule a camera node.
             "!", "videorate", "drop-only=false",
-            "!", "video/x-raw,format=I420,framerate=30/1",
-            "!", "pipewiresink", "mode=provide", "sync=false",
+            # YUY2, like a real webcam: Chrome's PipeWire camera code (and so
+            # Teams/Meet in Chrome) crashes its capture service on I420.
+            "!", "video/x-raw,format=YUY2,framerate=30/1",
+            # With its own buffer pool, pipewiresink in provide mode stalls after
+            # a few frames and consumers see the same frame over and over.
+            "!", "pipewiresink", "mode=provide", "sync=false", "use-bufferpool=false",
             f"client-name={NODE_NAME}", f'stream-properties="{props}"',
         ]
     return ["gst-launch-1.0", "-q"] + source + sink
@@ -238,17 +243,32 @@ def main():
         if not args.preview:
             print(f'PipeWire camera "{NODE_DESCRIPTION}" is available while streaming. Ctrl+C to stop.')
 
+    # Treat SIGTERM like Ctrl+C so the pipeline is stopped too; an orphaned
+    # gst-launch would leave a frozen "iPhone Webcam" node behind.
+    def on_sigterm(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, on_sigterm)
+
+    proc = None
     try:
         while True:
             if not phone_reachable(args):
                 time.sleep(2)
                 continue
             log("Connected, streaming.")
-            subprocess.run(cmd)
+            proc = subprocess.Popen(cmd)
+            proc.wait()
             log("Stream ended, reconnecting...")
             time.sleep(1)
     except KeyboardInterrupt:
         print()
+    finally:
+        if proc and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
 
 if __name__ == "__main__":
