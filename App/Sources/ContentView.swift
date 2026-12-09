@@ -101,7 +101,7 @@ struct ContentView: View {
                     Text("Wi-Fi: python3 iphone-webcam.py --wifi \(ip) --code \(cam.accessCode)")
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
-                    Text("Test in a browser: http://\(ip):\(CameraManager.port)/\(cam.accessCode)")
+                    Text("Test in a browser: http://\(ip):\(String(CameraManager.port))/\(cam.accessCode)")
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
                 }
