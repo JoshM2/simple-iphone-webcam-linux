@@ -5,12 +5,14 @@ Needs nothing beyond a stock Fedora/Ubuntu desktop: python3, GStreamer with its
 PipeWire plugin (pipewiresink) and JPEG decoder, and usbmuxd for USB.
 
     python3 iphone-webcam.py                    # USB
-    python3 iphone-webcam.py --wifi 192.168.1.23
+    python3 iphone-webcam.py --wifi 192.168.1.23 --code abcd2345
     python3 iphone-webcam.py --preview          # show a window instead
     python3 iphone-webcam.py --v4l2 /dev/video10  # optional: write to v4l2loopback via ffmpeg
 
 By default it creates a PipeWire camera called "iPhone Webcam". Apps that use
 PipeWire cameras (Firefox, Chrome with the flag on, OBS) can select it.
+
+Wi-Fi has to be turned on in the app, and needs the access code it shows.
 """
 
 import argparse
@@ -201,34 +203,50 @@ def check_tools(args):
         sys.exit("Missing GStreamer elements: " + ", ".join(missing))
 
 
+def wifi_status(args):
+    """Ask the app for the stream and return the HTTP status line, then hang up."""
+    with socket.create_connection((args.wifi, args.port), timeout=2) as s:
+        s.sendall(f"GET /{args.code} HTTP/1.1\r\nHost: {args.wifi}:{args.port}\r\n\r\n".encode())
+        return s.makefile("rb").readline(256).decode("latin-1").strip()
+
+
 def phone_reachable(args):
     """Quietly check the app is reachable before starting the (noisy) pipeline."""
     try:
-        if args.wifi:
-            socket.create_connection((args.wifi, args.port), timeout=2).close()
-        else:
+        if not args.wifi:
             usbmux_connect(args.port).close()
-        return True
+            return True
+        status = wifi_status(args)
     except UsbmuxError as e:
         log(str(e))
+        return False
     except OSError as e:
-        log(f"Can't reach {args.wifi}:{args.port} ({e.strerror or e}). Is the Webcam app open?")
-    return False
+        log(f"Can't reach {args.wifi}:{args.port} ({e.strerror or e}). "
+            "Is the Webcam app open, with \"Allow Wi-Fi connections\" on?")
+        return False
+    if " 403 " in f"{status} ":
+        sys.exit("The app refused the access code. Use the --code shown in the Webcam app.")
+    return True
 
 
 def main():
     p = argparse.ArgumentParser(description="Use the iPhone Webcam app as a Linux camera.")
     p.add_argument("-w", "--wifi", metavar="IP", help="connect over Wi-Fi to this IP (default: USB)")
+    p.add_argument("-c", "--code", help="access code shown in the app (needed for --wifi)")
     p.add_argument("-p", "--port", type=int, default=5000, help="port the app listens on (default 5000)")
     p.add_argument("-l", "--local-port", type=int, default=5000, help="local port for the USB tunnel (default 5000)")
     p.add_argument("--preview", action="store_true", help="show the stream in a window instead")
     p.add_argument("--v4l2", metavar="DEVICE", help="write to a v4l2loopback device with ffmpeg instead of PipeWire")
     args = p.parse_args()
+    if args.wifi and not args.code:
+        p.error("--wifi needs --code: the access code shown in the app under \"Allow Wi-Fi connections\"")
+    if args.code and not args.code.isalnum():
+        p.error("--code should be letters and digits only, as shown in the app")
 
     check_tools(args)
 
     if args.wifi:
-        url = f"http://{args.wifi}:{args.port}/"
+        url = f"http://{args.wifi}:{args.port}/{args.code}"
     else:
         start_usb_forwarder(args.local_port, args.port)
         url = f"http://127.0.0.1:{args.local_port}/"

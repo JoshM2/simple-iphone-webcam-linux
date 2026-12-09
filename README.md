@@ -44,13 +44,13 @@ flatpak install flathub dev.khcrysalis.PlumeImpactor
 
 ```bash
 python3 iphone-webcam.py                      # USB (plug in, unlock, tap Trust)
-python3 iphone-webcam.py --wifi 192.168.1.23  # Wi‑Fi (the app shows its IP)
+python3 iphone-webcam.py --wifi 192.168.1.23 --code abcd2345  # Wi‑Fi (see below)
 python3 iphone-webcam.py --preview            # just show the stream in a window
 ```
 
 3. In your app, pick the camera **iPhone Webcam**. The script reconnects on its own if the phone disconnects.
 
-To quickly check the phone side, open `http://<phone-ip>:5000/` in a browser on the same Wi‑Fi.
+**Wi‑Fi is off by default**, so only a computer plugged in over USB can see the camera. To use Wi‑Fi, turn on **Allow Wi‑Fi connections** in the app. It then shows its IP and an **access code**, and the exact command to run. To quickly check the phone side, open `http://<phone-ip>:5000/<code>` in a browser on the same Wi‑Fi.
 
 ### Which apps can see it
 
@@ -72,6 +72,7 @@ The camera is a **PipeWire camera**, the modern Linux camera interface. Apps hav
 | Camera     | Wide, Ultra Wide, Front |
 | Resolution | 540p, 720p (default), 1080p |
 | Rotation   | 0° = landscape. Use 90°/270° for portrait, 180° if the image is upside down |
+| Allow Wi‑Fi connections | Off (default): only USB. On: Wi‑Fi clients need the access code. **New code** makes a new one and disconnects Wi‑Fi clients using the old one |
 
 MJPEG uses more bandwidth than video codecs like H.264: roughly 30–60 Mbit/s at 1080p. That's no problem over USB. Over Wi‑Fi, 720p is the safer choice.
 
@@ -79,8 +80,16 @@ MJPEG uses more bandwidth than video codecs like H.264: roughly 30–60 Mbit/s a
 
 - **"usbmuxd isn't running"**: usbmuxd starts automatically when an iPhone is plugged in. Unlock the phone, tap *Trust*, and replug if needed.
 - **"iPhone found, but nothing is listening"**: open the Webcam app and keep it on screen.
-- **Wi‑Fi doesn't connect**: allow the *Local Network* prompt the first time (Settings › Privacy & Security › Local Network › Webcam). The phone and PC must be on the same network, and client isolation must be off.
+- **Wi‑Fi doesn't connect**: turn on *Allow Wi‑Fi connections* in the app. Allow the *Local Network* prompt the first time (Settings › Privacy & Security › Local Network › Webcam). The phone and PC must be on the same network, and client isolation must be off.
+- **"The app refused the access code"**: copy the code the app shows into `--code`. It changes when you tap *New code*.
 - **Port 5000 already in use on the PC (USB mode)**: `--local-port 5050`.
+
+## Security
+
+- With Wi‑Fi off, the app only accepts connections from the phone itself, which is where the USB tunnel arrives. Nothing on the network can reach it.
+- With Wi‑Fi on, anyone on the network can connect to port 5000, but without the access code they get `403 Forbidden`. The code is 8 random characters and stays the same until you tap *New code*.
+- The stream is **not encrypted**. On an open or untrusted Wi‑Fi network, someone nearby could still capture the video without connecting. Use USB there, or a network you trust.
+- Over USB, the script opens the stream on `127.0.0.1:5000` on your computer with no code, so other programs and users on that computer can watch it too. The app refuses requests whose `Host` is a domain name, so web pages you visit can't reach it through DNS rebinding.
 
 ## Project layout
 

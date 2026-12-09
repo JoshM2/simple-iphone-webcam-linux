@@ -86,13 +86,25 @@ struct ContentView: View {
             Text(cam.serverStatus).font(.caption).foregroundColor(.secondary)
             Text("USB: python3 iphone-webcam.py")
                 .font(.caption.monospaced())
-            ForEach(addresses, id: \.self) { ip in
-                Text("Wi-Fi: python3 iphone-webcam.py --wifi \(ip)")
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
-                Text("Test in a browser: http://\(ip):\(CameraManager.port)/")
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
+            Toggle("Allow Wi-Fi connections", isOn: $cam.wifiEnabled)
+                .font(.caption)
+            if cam.wifiEnabled {
+                HStack {
+                    Text("Access code: \(cam.accessCode)")
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                    Spacer()
+                    Button("New code", action: cam.regenerateAccessCode)
+                        .font(.caption)
+                }
+                ForEach(addresses, id: \.self) { ip in
+                    Text("Wi-Fi: python3 iphone-webcam.py --wifi \(ip) --code \(cam.accessCode)")
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                    Text("Test in a browser: http://\(ip):\(CameraManager.port)/\(cam.accessCode)")
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                }
             }
             if let error = cam.errorMessage {
                 Text(error).font(.caption).foregroundColor(.red)

@@ -54,6 +54,10 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     @Published var camera: CameraChoice { didSet { persist(); applyConfiguration() } }
     @Published var resolution: ResolutionChoice { didSet { persist(); applyConfiguration() } }
     @Published var rotation: RotationChoice { didSet { persist(); applyConfiguration() } }
+    /// Off by default: the server is then only reachable over USB.
+    @Published var wifiEnabled: Bool { didSet { persist(); configureServer() } }
+    /// Wi-Fi clients must send this; USB clients don't need it.
+    @Published private(set) var accessCode: String
 
     @Published private(set) var clientCount = 0
     @Published private(set) var serverStatus = "Starting…"
@@ -77,9 +81,13 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         camera = CameraChoice(rawValue: d.string(forKey: "camera") ?? "") ?? .wide
         resolution = ResolutionChoice(rawValue: d.string(forKey: "resolution") ?? "") ?? .p720
         rotation = RotationChoice(rawValue: d.integer(forKey: "rotation")) ?? .r0
+        wifiEnabled = d.bool(forKey: "wifiEnabled")
+        accessCode = d.string(forKey: "accessCode") ?? Self.makeAccessCode()
         super.init()
+        persist()
 
         _jpegQuality = resolution.jpegQuality
+        configureServer()
         server.onClientsChanged = { [weak self] n in
             DispatchQueue.main.async { self?.clientCount = n }
         }
@@ -120,6 +128,26 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         d.set(camera.rawValue, forKey: "camera")
         d.set(resolution.rawValue, forKey: "resolution")
         d.set(rotation.rawValue, forKey: "rotation")
+        d.set(wifiEnabled, forKey: "wifiEnabled")
+        d.set(accessCode, forKey: "accessCode")
+    }
+
+    /// Replaces the access code; Wi-Fi clients using the old one are disconnected.
+    func regenerateAccessCode() {
+        accessCode = Self.makeAccessCode()
+        persist()
+        configureServer()
+    }
+
+    private func configureServer() {
+        server.configure(wifiEnabled: wifiEnabled, accessCode: accessCode)
+    }
+
+    /// 8 characters from 31 unambiguous ones (~40 bits), from the system's secure RNG.
+    private static func makeAccessCode() -> String {
+        let alphabet = Array("abcdefghjkmnpqrstuvwxyz23456789")
+        var rng = SystemRandomNumberGenerator()
+        return String((0..<8).map { _ in alphabet.randomElement(using: &rng)! })
     }
 
     private func applyConfiguration() {
