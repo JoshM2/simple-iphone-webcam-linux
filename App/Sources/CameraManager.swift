@@ -59,7 +59,8 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
 
     @Published var camera: CameraChoice { didSet { persist(); applyConfiguration() } }
     @Published var resolution: ResolutionChoice { didSet { persist(); applyConfiguration() } }
-    @Published var rotation: RotationChoice { didSet { persist(); applyConfiguration() } }
+    /// Only re-angles the existing connection: rebuilding the session reopens the camera, which is slow.
+    @Published var rotation: RotationChoice { didSet { persist(); applyRotation() } }
     /// Off by default: the server is then only reachable over USB.
     @Published var wifiEnabled: Bool { didSet { persist(); configureServer() } }
     /// Wi-Fi clients must send this; USB clients don't need it.
@@ -167,6 +168,19 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         }
     }
 
+    private func applyRotation() {
+        guard started else { return }
+        let rot = rotation
+        sessionQueue.async { [weak self] in self?.setOutputRotation(rot) }
+    }
+
+    /// Runs on `sessionQueue`.
+    private func setOutputRotation(_ rotation: RotationChoice) {
+        guard let conn = videoOutput.connection(with: .video) else { return }
+        let angle = CGFloat(rotation.rawValue)
+        if conn.isVideoRotationAngleSupported(angle) { conn.videoRotationAngle = angle }
+    }
+
     /// Runs on `sessionQueue`.
     private func configureSession(camera: CameraChoice, resolution: ResolutionChoice, rotation: RotationChoice) {
         guard let device = camera.device else {
@@ -197,9 +211,8 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
 
         session.sessionPreset = session.canSetSessionPreset(resolution.preset) ? resolution.preset : .high
 
+        setOutputRotation(rotation)
         if let conn = videoOutput.connection(with: .video) {
-            let angle = CGFloat(rotation.rawValue)
-            if conn.isVideoRotationAngleSupported(angle) { conn.videoRotationAngle = angle }
             // A real webcam is not mirrored; video-call apps mirror the self-view themselves.
             if conn.isVideoMirroringSupported {
                 conn.automaticallyAdjustsVideoMirroring = false

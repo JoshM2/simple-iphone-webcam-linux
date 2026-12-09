@@ -200,7 +200,9 @@ struct CameraPreview: UIViewRepresentable {
         // Show the preview in the same orientation as the outgoing stream.
         if let conn = view.previewLayer.connection {
             let angle = CGFloat(rotation)
-            if conn.isVideoRotationAngleSupported(angle) { conn.videoRotationAngle = angle }
+            if conn.videoRotationAngle != angle, conn.isVideoRotationAngleSupported(angle) {
+                conn.videoRotationAngle = angle
+            }
         }
     }
 }
