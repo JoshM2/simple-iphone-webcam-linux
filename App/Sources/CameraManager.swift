@@ -40,11 +40,17 @@ enum ResolutionChoice: String, CaseIterable, Identifiable {
     }
 }
 
-/// Rotation of the outgoing video. 0° = landscape (phone on its side).
+/// Rotation of the outgoing video, as an AVFoundation rotation angle.
+/// 0° = landscape (phone on its side), 90° = portrait; +180° turns either upside down.
 enum RotationChoice: Int, CaseIterable, Identifiable {
     case r0 = 0, r90 = 90, r180 = 180, r270 = 270
     var id: Int { rawValue }
-    var label: String { "\(rawValue)°" }
+    var isPortrait: Bool { self == .r90 || self == .r270 }
+    var isUpsideDown: Bool { self == .r180 || self == .r270 }
+
+    init(portrait: Bool, upsideDown: Bool) {
+        self.init(rawValue: (portrait ? 90 : 0) + (upsideDown ? 180 : 0))!
+    }
 }
 
 final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {

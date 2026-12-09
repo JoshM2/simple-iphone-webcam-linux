@@ -31,10 +31,22 @@ struct ContentView: View {
                 }
                 .pickerStyle(.segmented)
 
-                Picker("Rotation", selection: $cam.rotation) {
-                    ForEach(RotationChoice.allCases) { Text($0.label).tag($0) }
+                HStack {
+                    Picker("Orientation", selection: Binding(
+                        get: { cam.rotation.isPortrait },
+                        set: { cam.rotation = RotationChoice(portrait: $0, upsideDown: cam.rotation.isUpsideDown) }
+                    )) {
+                        Text("Landscape").tag(false)
+                        Text("Portrait").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+
+                    Toggle("Upside down", isOn: Binding(
+                        get: { cam.rotation.isUpsideDown },
+                        set: { cam.rotation = RotationChoice(portrait: cam.rotation.isPortrait, upsideDown: $0) }
+                    ))
+                    .toggleStyle(.button)
                 }
-                .pickerStyle(.segmented)
 
                 Button(action: dim) {
                     Label("Dim screen while streaming", systemImage: "moon.fill")
