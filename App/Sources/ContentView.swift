@@ -55,17 +55,16 @@ struct ContentView: View {
         }
     }
 
-    @ViewBuilder
+    /// Switches between side by side and stacked with AnyLayout so the preview keeps its identity:
+    /// a new preview layer would be attached to the running session, which stalls it for seconds.
     private func layout(sideways: Bool) -> some View {
-        if sideways {
-            HStack(spacing: 14) {
-                preview
+        let stack = sideways ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 14))
+        return stack {
+            preview
+            if sideways {
                 ScrollView { controls }
                     .frame(width: 340)
-            }
-        } else {
-            VStack(spacing: 14) {
-                preview
+            } else {
                 controls
             }
         }
