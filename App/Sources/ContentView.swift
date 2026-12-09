@@ -10,72 +10,114 @@ struct ContentView: View {
     @State private var addresses: [String] = []
 
     var body: some View {
-        ZStack {
-            VStack(spacing: 14) {
-                CameraPreview(session: cam.session,
-                              rotation: cam.rotation.rawValue,
-                              generation: cam.configGeneration)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .frame(maxHeight: .infinity)
+        // The app stays portrait as far as iOS is concerned (iPhones with Face ID can't turn the
+        // interface upside down), so the screen is turned here to match how the phone is held.
+        // The preview turns with it, so when the screen reads the right way up, so does the video.
+        let turns = cam.rotation.screenTurns
+        let sideways = turns % 2 == 1
 
-                status
+        GeometryReader { safe in
+            let insets = Self.insets(safe.safeAreaInsets, turnedBy: turns)
+            GeometryReader { full in
+                ZStack {
+                    layout(sideways: sideways)
+                        .padding(insets)
+                        .padding()
 
-                Picker("Camera", selection: $cam.camera) {
-                    ForEach(CameraChoice.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-
-                Picker("Resolution", selection: $cam.resolution) {
-                    ForEach(ResolutionChoice.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-
-                HStack {
-                    Picker("Orientation", selection: Binding(
-                        get: { cam.rotation.isPortrait },
-                        set: { cam.rotation = RotationChoice(portrait: $0, upsideDown: cam.rotation.isUpsideDown) }
-                    )) {
-                        Text("Landscape").tag(false)
-                        Text("Portrait").tag(true)
+                    if dimmed {
+                        Color.black
+                            .overlay(
+                                Text("\(cam.clientCount > 0 ? "Streaming" : "Waiting") — tap to wake")
+                                    .font(.footnote)
+                                    .foregroundColor(.white.opacity(0.25))
+                            )
+                            .onTapGesture(perform: undim)
                     }
-                    .pickerStyle(.segmented)
-
-                    Toggle("Upside down", isOn: Binding(
-                        get: { cam.rotation.isUpsideDown },
-                        set: { cam.rotation = RotationChoice(portrait: cam.rotation.isPortrait, upsideDown: $0) }
-                    ))
-                    .toggleStyle(.button)
                 }
-
-                Button(action: dim) {
-                    Label("Dim screen while streaming", systemImage: "moon.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .frame(width: sideways ? full.size.height : full.size.width,
+                       height: sideways ? full.size.width : full.size.height)
+                .rotationEffect(.degrees(Double(turns) * 90))
+                .position(x: full.size.width / 2, y: full.size.height / 2)
             }
-            .padding()
-
-            if dimmed {
-                Color.black
-                    .ignoresSafeArea()
-                    .overlay(
-                        Text("\(cam.clientCount > 0 ? "Streaming" : "Waiting") — tap to wake")
-                            .font(.footnote)
-                            .foregroundColor(.white.opacity(0.25))
-                    )
-                    .onTapGesture(perform: undim)
-            }
+            .ignoresSafeArea()
         }
         .preferredColorScheme(.dark)
-        .statusBarHidden(dimmed)
+        // The status bar can't turn, so hide it unless the screen is upright.
+        .statusBarHidden(dimmed || turns != 0)
         .persistentSystemOverlays(dimmed ? .hidden : .automatic)
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             cam.start()
             addresses = NetworkInfo.ipv4Addresses()
+            OrientationGuess.current { guess in
+                if let guess, guess != cam.rotation { cam.rotation = guess }
+            }
         }
+    }
+
+    @ViewBuilder
+    private func layout(sideways: Bool) -> some View {
+        if sideways {
+            HStack(spacing: 14) {
+                preview
+                ScrollView { controls }
+                    .frame(width: 340)
+            }
+        } else {
+            VStack(spacing: 14) {
+                preview
+                controls
+            }
+        }
+    }
+
+    private var preview: some View {
+        CameraPreview(session: cam.session,
+                      rotation: cam.rotation.rawValue,
+                      generation: cam.configGeneration)
+            .background(Color.black)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var controls: some View {
+        VStack(spacing: 14) {
+            status
+
+            Picker("Camera", selection: $cam.camera) {
+                ForEach(CameraChoice.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+
+            Picker("Resolution", selection: $cam.resolution) {
+                ForEach(ResolutionChoice.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+
+            Button {
+                cam.rotation = cam.rotation.turnedClockwise
+            } label: {
+                Label("Rotate", systemImage: "rotate.right")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+
+            Button(action: dim) {
+                Label("Dim screen while streaming", systemImage: "moon.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+    }
+
+    /// The safe-area insets seen by content turned `turns` quarter turns clockwise:
+    /// each of its edges lies along the screen edge that many quarter turns further round.
+    private static func insets(_ i: EdgeInsets, turnedBy turns: Int) -> EdgeInsets {
+        let clockwise = [i.top, i.trailing, i.bottom, i.leading]
+        let e = (0..<4).map { clockwise[($0 + turns) % 4] }
+        return EdgeInsets(top: e[0], leading: e[3], bottom: e[2], trailing: e[1])
     }
 
     private var status: some View {

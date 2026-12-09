@@ -71,7 +71,7 @@ The camera is a **PipeWire camera**, the modern Linux camera interface. Apps hav
 |------------|---------|
 | Camera     | Wide, Ultra Wide, Front |
 | Resolution | 540p, 720p (default), 1080p |
-| Orientation | Landscape (phone on its side) or Portrait (phone upright). Turn on **Upside down** if the image comes out upside down |
+| Rotate     | Turns the app's screen a quarter turn. Tap it until the screen reads the right way up, and the video will be upright too. When the app opens it turns the screen to match how the phone is held, unless the phone is lying flat |
 | Allow Wi‑Fi connections | Off (default): only USB. On: Wi‑Fi clients need the access code. **New code** makes a new one and disconnects Wi‑Fi clients using the old one |
 
 MJPEG uses more bandwidth than video codecs like H.264: roughly 30–60 Mbit/s at 1080p. That's no problem over USB. Over Wi‑Fi, 720p is the safer choice.
